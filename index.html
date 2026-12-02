@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STAT 2300 Grade Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, encouraging — a course tool, not a toy.
+   IDEA: a printed grade report with a 0–100 ruler, like a stats textbook figure.
+   PICTURE: big live "grade now" readout plus a ruler marking the final score each letter needs.
+   COLOUR and TYPE: white, ink, ultramarine accent, cool grey; Spectral numerals + Inter.
+   LAYOUT: inputs column left, result sheet right; stacks title → result → inputs on phones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mut:light-dark(#5d6470,#9aa0b4);
+--line:light-dark(#dfe2e8,#272a3d);--card:light-dark(#f4f5f8,#151728);--acc:light-dark(#1d2bd8,#7c86ff);
+--accs:light-dark(#e8eafd,#1d2150);--ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#b42318,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:600 clamp(30px,4.4vw,46px)/1.05 Spectral,Georgia,serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 28px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+fieldset{border:0;margin:0 0 22px;padding:0}
+legend{font-weight:600;font-size:14px;color:var(--mut);margin-bottom:8px;padding:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row label{font-weight:500}.row small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+input[type=number]{width:100%;height:46px;font:600 18px Inter,sans-serif;text-align:right;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-color:var(--acc)}
+input.err{border-color:var(--bad)}
+.low{font-size:12px;color:var(--acc);font-weight:600}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+.note{font-size:13px;color:var(--mut)}
+.res{background:var(--card);border-radius:18px;padding:clamp(20px,3vw,32px)}
+.now{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 24px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.big{font:600 clamp(56px,9vw,92px)/.9 Spectral,Georgia,serif;font-variant-numeric:tabular-nums}
+.lt{font:600 clamp(28px,4vw,40px)/1 Spectral,serif;color:var(--acc)}
+.cap{font-size:14px;color:var(--mut);margin:0 0 6px}
+.fig{position:relative;height:150px;margin:22px 0 6px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tix{display:grid;gap:8px;margin-top:10px}
+.ln{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px}
+.ln .L{font:600 30px/1 Spectral,serif;text-align:center}
+.ln p{margin:0;font-size:16px;line-height:1.4}.ln p small{display:block;color:var(--mut);font-size:13px}
+.ln.need{border-color:var(--acc)}.ln.need .L,.ln.need strong{color:var(--acc)}
+.ln.safe{border-color:var(--ok)}.ln.safe .L,.ln.safe strong{color:var(--ok)}
+.ln.no .L,.ln.no strong{color:var(--bad)}
+@media(max-width:520px){.tix{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tk{background:var(--bg);border-radius:12px;padding:12px 14px;border:1.5px solid var(--line)}
+.tk b{font:600 26px/1 Spectral,serif;display:block;margin-bottom:6px}
+.tk .v{display:block;font:600 22px/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.tk .d{display:block;font-size:13px;line-height:1.35;color:var(--mut);margin-top:4px}
+.tk.safe{border-color:var(--ok)}.tk.safe .v{color:var(--ok);font-size:16px}
+.tk.no .v{color:var(--bad);font-size:16px}
+.tk.need{border-color:var(--acc);background:var(--accs)}
+.wi{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.wi .hd{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.wo{font:600 22px Spectral,serif;white-space:nowrap}
+.wn{font-size:15px;margin:10px 0 0;min-height:1.4em}
+.zones{display:flex;height:30px;border-radius:8px;overflow:hidden;font-size:12px;font-weight:600;margin:0 2px}
+.zones div{display:flex;align-items:center;justify-content:center;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z0{background:var(--line);color:var(--mut)}.z1{background:var(--accs);color:var(--acc)}
+.chip{display:inline-block;font:600 13px Inter,sans-serif;padding:2px 10px;border-radius:99px;margin-left:8px;vertical-align:middle}
+.chip.same{background:var(--line);color:var(--mut)}.chip.up{background:var(--accs);color:var(--acc)}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+table{border-collapse:collapse;width:100%;max-width:520px;margin-top:8px;font-size:15px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){.mk{transition:transform .35s ease}}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>STAT 2300 Grade Calculator</h1>
+<p class="sub">Enter your averages and three test scores. You'll see your grade right now and the lowest final exam score that gets you each letter. The final replaces your lowest test only if it's higher.</p>
+
+<div class="grid">
+<form id="f" autocomplete="off">
+<fieldset>
+<legend>Coursework averages</legend>
+<div class="row"><label for="hw">MyLab homework<small>15% of grade</small></label><input id="hw" type="number" inputmode="decimal" min="0" max="100" step="any"></div>
+<div class="row"><label for="lab">Lab grade<small>20%</small></label><input id="lab" type="number" inputmode="decimal" min="0" max="100" step="any"></div>
+<div class="row"><label for="sec">Section average<small>5%</small></label><input id="sec" type="number" inputmode="decimal" min="0" max="100" step="any"></div>
+</fieldset>
+<fieldset>
+<legend>Tests (20% each)</legend>
+<div class="row"><label for="t1">Test 1 <span class="low" id="l1"></span></label><input id="t1" type="number" inputmode="decimal" min="0" max="100" step="any"></div>
+<div class="row"><label for="t2">Test 2 <span class="low" id="l2"></span></label><input id="t2" type="number" inputmode="decimal" min="0" max="100" step="any"></div>
+<div class="row"><label for="t3">Test 3 <span class="low" id="l3"></span></label><input id="t3" type="number" inputmode="decimal" min="0" max="100" step="any"></div>
+</fieldset>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+<button type="button" id="clr">Clear all</button>
+<span class="note" id="msg">Sample numbers shown. Replace them with yours; they're saved in this browser.</span>
+</div>
+</form>
+
+<section class="res" aria-live="polite">
+<p class="cap">Your grade without the final</p>
+<div class="now"><span class="big" id="cur">–</span><span class="lt" id="curL"></span></div>
+
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Final exam score needed for each letter grade on a 0 to 100 scale"></svg></div>
+<p class="cap" style="margin:0">What you need on the final</p>
+<div class="tix" id="tix"></div>
+
+<div class="wi">
+<div class="hd"><label for="fx" class="cap" style="margin:0">What if I score <b id="fxv">85</b> on the final?</label><span class="wo" id="fxo"></span></div>
+<input id="fx" type="range" min="0" max="100" step="1" value="85">
+<div class="zones" id="zones"></div>
+<p class="wn" id="fxn"></p>
+</div>
+</section>
+</div>
+
+<details>
+<summary>How it's calculated</summary>
+<table>
+<tr><th>Component</th><th class="n">Weight</th></tr>
+<tr><td>MyLab homework</td><td class="n">15%</td></tr>
+<tr><td>Lab grade</td><td class="n">20%</td></tr>
+<tr><td>Section average</td><td class="n">5%</td></tr>
+<tr><td>Three tests</td><td class="n">20% each</td></tr>
+<tr><td>Final exam (replaces lowest test if higher)</td><td class="n">20%</td></tr>
+</table>
+<p class="note">Letter cutoffs: A 89.5, B 79.5, C 69.5, D 59.5. Needed scores are rounded up to a whole number. "No final needed" means you already have that letter, because the final can only replace your lowest test. Same formulas as the course spreadsheet.</p>
+</details>
+</main>
+
+<script>
+{
+const ids=['hw','lab','sec','t1','t2','t3'];
+const sample={hw:92,lab:88,sec:95,t1:84,t2:76,t3:90};
+const cuts=[['A',89.5],['B',79.5],['C',69.5],['D',59.5]];
+const $=id=>document.getElementById(id);
+const letter=g=>g>=89.5?'A':g>=79.5?'B':g>=69.5?'C':g>=59.5?'D':'F';
+const fmt=n=>(Math.round(n*100)/100).toFixed(2).replace(/\.?0+$/,'');
+let saved=null;try{saved=JSON.parse(localStorage.getItem('stat2300'))}catch(e){}
+const start=saved||sample;
+ids.forEach(k=>{$(k).value=start[k]??''});
+if(saved)$('msg').textContent='Your numbers are saved in this browser.';
+
+function read(){
+  const v={};let ok=true;
+  ids.forEach(k=>{const el=$(k),s=el.value.trim(),n=parseFloat(s);
+    const bad=s===''||isNaN(n)||n<0||n>150;el.classList.toggle('err',s!==''&&bad);if(bad)ok=false;v[k]=n});
+  return ok?v:null;
+}
+function calc(){
+  const v=read();
+  try{const o={};ids.forEach(k=>o[k]=$(k).value);localStorage.setItem('stat2300',JSON.stringify(o))}catch(e){}
+  const tests=[v?.t1,v?.t2,v?.t3];
+  ['l1','l2','l3'].forEach(l=>$(l).textContent='');
+  if(!v){$('cur').textContent='–';$('curL').textContent='';$('tix').innerHTML='<div class="ln"><span class="L">?</span><p>Fill in every box to see what you need.</p></div>';$('fxo').textContent='';draw(null);return}
+  const mn=Math.min(...tests);$('l'+(tests.indexOf(mn)+1)).textContent='lowest';
+  const other=.15*v.hw+.2*v.lab+.05*v.sec;
+  const cur=Math.round((other+.2*(tests[0]+tests[1]+tests[2]))*100)/100;
+  const base=other+.2*(tests[0]+tests[1]+tests[2]-mn);
+  $('cur').textContent=fmt(cur);$('curL').textContent=letter(cur);
+  const res=cuts.map(([L,c])=>{const need=Math.ceil(+((c-base)/.2).toFixed(9));
+    return need>mn?(need>100?{L,c,k:'no',need}:{L,c,k:'need',need}):{L,c,k:'safe'}});
+  const safe=res.find(r=>r.k==='safe');
+  const rows=res.filter(r=>r.k!=='safe').map(r=>r.k==='need'
+    ?`<div class="ln need"><span class="L">${r.L}</span><p>To get ${r.L==='A'?'an':'a'} ${r.L}, score <strong>${r.need} or higher</strong> on the final.</p></div>`
+    :`<div class="ln no"><span class="L">${r.L}</span><p>${r.L==='A'?'An':'A'} ${r.L} is <strong>out of reach</strong>.<small>You'd need ${r.need} on the final, and the max is 100.</small></p></div>`);
+  if(safe)rows.push(`<div class="ln safe"><span class="L">${safe.L}</span><p>You already have <strong>at least a${safe.L==='A'?'n':''} ${safe.L}</strong>.<small>Your final can only replace your lowest test, so a low score can't pull you below ${safe.L==='A'?'an':'a'} ${safe.L}.</small></p></div>`);
+  else rows.push(`<div class="ln no"><span class="L">F</span><p>Right now you'd get an <strong>F</strong> without a good final.<small>See the scores above for what you need.</small></p></div>`);
+  $('tix').innerHTML=rows.join('');
+  const x=+$('fx').value;$('fxv').textContent=x;
+  const fg=x>mn?base+.2*x:cur;
+  const up=x>mn,d=fg-cur;
+  $('fxo').innerHTML=`${fmt(fg)} → ${letter(fg)}<span class="chip ${up?'up':'same'}">${up?'+'+fmt(d):'No change'}</span>`;
+  const tn='Test '+(tests.indexOf(mn)+1),narrowZ=mn<25||mn>75;
+  $('zones').innerHTML=`<div class="z0" style="width:${mn}%">${mn>=12?(narrowZ&&mn<25?'No':'Doesn’t count'):''}</div><div class="z1" style="width:${100-mn}%">${100-mn>=12?(100-mn<25?'Counts':'Counts: replaces '+tn):''}</div>`;
+  $('fxn').textContent=up?`${x} beats your lowest test (${tn}, ${fmt(mn)}), so the final takes its place.`:`${x} is lower than your lowest test (${tn}, ${fmt(mn)}), so the final is ignored. Score above ${fmt(mn)} to raise your grade.`;
+  draw(res,mn,x);
+}
+let last=[null];
+function draw(res,mn,x){
+  last=[res,mn,x];const s=$('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const pad=14,X=p=>pad+(W-2*pad)*Math.max(0,Math.min(100,p))/100,y=78;
+  const narrow=W<520;
+  let g=`<line x1="${X(0)}" x2="${X(100)}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="8" stroke-linecap="round"/>`;
+  for(let t=0;t<=100;t+=narrow?25:10)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${y+8}" y2="${y+14}" stroke="var(--mut)"/><text x="${X(t)}" y="${y+30}" font-size="12" fill="var(--mut)" text-anchor="middle" font-family="Inter">${t}</text>`;
+  if(res){
+    g+=`<rect x="${X(0)}" y="${y-4}" width="${X(mn)-X(0)}" height="8" rx="4" fill="var(--mut)" opacity=".35"/>`;
+    g+=`<line x1="${X(mn)}" x2="${X(mn)}" y1="${y+34}" y2="${y+40}" stroke="var(--mut)"/><text x="${X(mn)}" y="${y+54}" font-size="12" fill="var(--mut)" text-anchor="${mn>85?'end':mn<15?'start':'middle'}" font-family="Inter">${narrow?'lowest ':'final counts above lowest test, '}${fmt(mn)}</text>`;
+    const pins=res.filter(r=>r.k==='need');
+    pins.forEach((r,i)=>{const px=X(r.need),ty=y-30-(i%2)*30;
+      g+=`<line x1="${px}" x2="${px}" y1="${ty+6}" y2="${y}" stroke="var(--acc)" stroke-width="1.5"/><circle cx="${px}" cy="${y}" r="6" fill="var(--acc)"/><circle cx="${px}" cy="${ty-6}" r="13" fill="var(--acc)"/><text x="${px}" y="${ty-1.5}" font-size="14" font-weight="600" fill="var(--bg)" text-anchor="middle" font-family="Spectral,serif">${r.L}</text>`});
+    g+=`<g class="mk" style="transform:translateX(${X(x)}px)"><path d="M0 ${y+4} l-6 -14 h12z" fill="var(--ink)"/></g>`;
+  }
+  s.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>draw(...last));ro.observe($('fig'));
+ids.forEach(k=>$(k).addEventListener('input',calc));
+$('fx').addEventListener('input',calc);
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('clr').addEventListener('click',()=>{ids.forEach(k=>$(k).value='');$('msg').textContent='Cleared. Enter your numbers.';calc();$('hw').focus()});
+calc();
+}
+</script>
+</body>
+</html>
